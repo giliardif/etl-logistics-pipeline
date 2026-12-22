@@ -2,7 +2,7 @@
 
 Pipeline de engenharia de dados e dashboard de desempenho logístico de **Giliardi Freitas**.
 
-**[Abrir dashboard](https://giliardif.github.io/etl-logistics-pipeline/)** · [LinkedIn](https://www.linkedin.com/in/giliardi-freitas)
+**[Abrir dashboard](https://logistics-data-intelligence.onrender.com/)** · [LinkedIn](https://www.linkedin.com/in/giliardi-freitas)
 
 ## Problema e solução
 
@@ -23,7 +23,7 @@ A demonstração contém **1.200 pedidos sintéticos**, distribuídos entre jane
 
 O JSON inclui versão do contrato, instante de referência, origem, qualidade, duração das etapas, pedidos validados e tabelas agregadas. Sua gravação usa substituição atômica para evitar leitura parcial pelo navegador.
 
-O dashboard é estático: **recarregar o relatório não executa Python**. Atualizações são produzidas pelo pipeline e publicadas junto ao site. Não há terminal simulado, métricas aleatórias no navegador ou dados de fallback que escondam erros de carregamento.
+O botão **Executar pipeline** inicia o processamento real no servidor. **Recarregar relatório** apenas lê os resultados já produzidos. Não há terminal simulado, métricas aleatórias no navegador ou dados de fallback que escondam erros de carregamento.
 
 ## Executar
 
@@ -36,9 +36,8 @@ python -m venv .venv
 # Linux / macOS
 source .venv/bin/activate
 # Windows PowerShell: .venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-python etl_pipeline.py
-python -m http.server 8000
+pip install -r requirements-api.txt
+python pipeline_server.py
 ```
 
 Abra `http://localhost:8000`. Abrir o HTML diretamente com `file://` não permite o carregamento do JSON em navegadores comuns.
@@ -88,20 +87,49 @@ Transportadoras e regiões são recalculadas sobre a mesma seleção de pedidos.
 ## Verificação
 
 ```bash
+pip install -r requirements-dev.txt
 python -m unittest discover -s tests -v
-python etl_pipeline.py
 node --check assets/dashboard.js
-node --test tests/metrics.test.cjs
+node --check assets/pipeline.js
+node --check assets/hosting.js
+node --test tests/*.test.cjs
 ```
 
 Os testes cobrem limites de prazo, cancelamentos, fusos, datas inconsistentes, duplicatas, linhas inválidas, ausência de entregues, fontes ausentes, execução CSV, reprodutibilidade, relatórios vazios, filtros e reconciliação Python/JavaScript. O GitHub Actions executa essas verificações em pushes e pull requests.
 
 ## Publicação
 
-O site usa GitHub Pages com arquivos estáticos da branch principal. O relatório de demonstração já está versionado para que a publicação não dependa de servidor Python. Para atualizar os dados, execute o pipeline e publique `data/gold/report.json` junto ao código. Os arquivos Parquet Gold e Silver são disponibilizados como exemplos da saída do pipeline.
+Produção: https://logistics-data-intelligence.onrender.com/
+Homologação: https://logistics-pipeline-preview.onrender.com/
+
+O dashboard e a API Python são publicados juntos no Render. O botão executa a base sintética no servidor e atualiza os indicadores no mesmo endereço. O endereço original do GitHub Pages encaminha para essa versão, preservando os links existentes no portfólio.
+
+A branch `production` é a fonte do serviço de produção. A branch `feat/real-pipeline-preview` mantém a homologação separada. A branch `main` recebe as versões aprovadas. Todos os serviços usam o plano gratuito; execuções e histórico são temporários, e a demonstração versionada é restaurada quando o processo reinicia.
 
 ## Limites e evolução
 
-O pipeline processa um lote CSV por execução; não oferece ingestão incremental, conexão a ERP/API, orquestrador externo ou histórico de execuções. `orders_latest.parquet` e o relatório representam o último lote. Integração com banco, agendamento e fontes reais são extensões futuras, não recursos implementados.
+O pipeline processa um lote CSV por execução; não oferece ingestão incremental, conexão a ERP/API, orquestrador externo ou histórico persistente de execuções. `orders_latest.parquet` e o relatório representam o último lote. Integração com banco, agendamento e fontes reais são extensões futuras, não recursos implementados.
 
 **Autor:** Giliardi Freitas — Logística, Dados e Automação.
+
+
+## Execução do servidor Python
+
+O servidor é o mesmo na homologação e na produção. Para iniciar localmente:
+
+```bash
+pip install -r requirements-api.txt
+python pipeline_server.py
+```
+
+Abra `http://localhost:8000/#pipeline`. O botão inicia o Python em segundo plano. Cada etapa emite estados e duração reais; ao concluir, o navegador lê o novo relatório. A fonte é exclusivamente a base sintética fixa: os indicadores são reproduzíveis e o identificador/horário mudam a cada execução.
+
+Os arquivos versionados não são alterados. Cada job grava os Parquet e o JSON em diretório temporário próprio. Em caso de falha, o último relatório válido permanece disponível. Há uma execução por vez, intervalo mínimo de 10 segundos e limite global de 60 execuções por hora. Solicitações simultâneas recebem a execução ativa para acompanhamento.
+
+O servidor usa um único processo. O histórico em memória é limitado a 10 execuções e os resultados são temporários: reiniciar ou reativar o serviço restaura a demonstração versionada. Esta é uma demonstração pública de dados sintéticos, sem autenticação de usuários nem fila durável. Não disponibiliza upload, fontes arbitrárias ou execução de comandos.
+
+Render: Python 3.12, build `pip install -r requirements-api.txt`, start `python pipeline_server.py`, health check `/healthz`, compute plan `free`. O programa usa `PORT` fornecida pela plataforma. `RENDER_EXTERNAL_URL` define a origem pública para validar solicitações do navegador. Os limites de threads são definidos nas variáveis do serviço para o plano gratuito.
+
+Endpoints: `GET /healthz`, `GET /api/pipeline`, `POST /api/pipeline/runs`, `GET /api/pipeline/runs/{id}`, `GET /data/gold/report.json`. O POST exige `X-Pipeline-Request: dashboard` e origem compatível. Relatórios e estados usam `Cache-Control: no-store`.
+
+Para testar a API, instale `requirements-dev.txt` e execute os testes Python existentes. Defina `APP_ENV=production` no serviço de produção; a homologação mantém o valor padrão `preview`. O deploy utiliza uma instância e um processo Python.

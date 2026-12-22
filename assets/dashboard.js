@@ -16,6 +16,7 @@ const icons = {
   alert:'<path d="m12 3 10 18H2Z M12 9v5M12 17h.01"/>',
   download:'<path d="M12 2v13m-5-5 5 5 5-5M3 15v6h18v-6"/>',
   trend:'<path d="m3 17 6-7 5 4 7-10M16 4h5v5"/>',
+  play:'<path d="m8 4 12 8-12 8Z"/>',
   refresh:'<path d="M20 10a8 8 0 1 0-1 8M20 3v7h-7"/>'
 };
 document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[el.dataset.icon] || icons.info}</svg>`; });
@@ -149,10 +150,12 @@ async function load() {
       if([...$(key).options].some(o=>o.value===current))$(key).value=current;
     });
     metadata();update();navigate();$('application').hidden=false;feedback.hidden=true;
+    return data;
   }catch(error){
     feedback.className='error';feedback.textContent=report?'Não foi possível atualizar o relatório. Os dados da última leitura permanecem na tela.':'Não foi possível carregar os dados. Confira a publicação de data/gold/report.json.';
     const retry=document.createElement('button');retry.type='button';retry.className='button';retry.textContent='Tentar novamente';retry.addEventListener('click',load);feedback.append(retry);
     console.error('Falha na leitura do relatório:',error);
+    return null;
   }finally{$('refresh').disabled=false;}
 }
 $('export').addEventListener('click',()=>{
@@ -162,5 +165,5 @@ $('export').addEventListener('click',()=>{
   const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));const link=document.createElement('a');link.href=url;link.download='logistics-pedidos.csv';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 ['start','end','region','carrier'].forEach(id=>$(id).addEventListener('change',update));
-$('reset').addEventListener('click',resetFilters);$('refresh').addEventListener('click',load);
+$('reset').addEventListener('click',resetFilters);
 navigate();load();

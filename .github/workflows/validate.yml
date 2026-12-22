@@ -16,8 +16,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: pip install -r requirements.txt
+      - run: pip install -r requirements-dev.txt
       - run: python -m unittest discover -s tests -v
       - run: python etl_pipeline.py
       - run: node --check assets/dashboard.js
-      - run: node --test tests/metrics.test.cjs
+      - run: node --check assets/pipeline.js
+      - run: node --check assets/hosting.js
+      - run: node --test tests/*.test.cjs
