@@ -21,4 +21,5 @@ jobs:
       - run: python etl_pipeline.py
       - run: node --check assets/dashboard.js
       - run: node --check assets/pipeline.js
-      - run: node --test tests/metrics.test.cjs
+      - run: node --check assets/hosting.js
+      - run: node --test tests/*.test.cjs

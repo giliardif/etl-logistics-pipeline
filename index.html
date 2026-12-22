@@ -4,10 +4,13 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Projeto de Giliardi Freitas: pipeline de engenharia de dados e painel de desempenho logístico com Python, Polars e Parquet.">
 <meta name="theme-color" content="#0d182a"><title>Logistics | Giliardi Freitas</title>
+<link rel="canonical" href="https://logistics-data-intelligence.onrender.com/">
+<script src="assets/hosting.js"></script>
 <link rel="stylesheet" href="assets/styles.css">
 <script defer src="assets/metrics.js"></script><script defer src="assets/dashboard.js"></script><script defer src="assets/pipeline.js"></script>
 </head>
 <body>
+<noscript><p>Para executar o pipeline, acesse <a href="https://logistics-data-intelligence.onrender.com/">Logistics Data Intelligence</a> com JavaScript habilitado.</p></noscript>
 <a class="skip" href="#main">Pular para o conteúdo</a>
 <aside class="sidebar">
 <a class="brand" href="#overview" aria-label="Logistics, visão geral"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="m20 3 17 9-17 9L3 12Z" fill="#4399ff"/><path d="m3 19 17 9 17-9v7l-17 9-17-9Z" fill="#2563eb"/></svg><span>LOGISTICS<small>DATA INTELLIGENCE</small></span></a>
@@ -53,7 +56,7 @@
 <div class="pipeline-actions"><button class="button primary-button" type="button" id="run-pipeline" disabled><span data-icon="play"></span><span id="run-button-label">Conectando…</span></button><button class="button" type="button" id="refresh"><span data-icon="refresh"></span>Recarregar relatório</button><span id="runner-connection" class="connection-label">Verificando disponibilidade da execução</span></div>
 <div class="run-status-bar"><span class="run-state" id="run-state">Aguardando conexão</span><span id="run-duration" class="meta"></span></div>
 <progress id="run-progress" max="5" value="0" aria-label="Etapas concluídas do pipeline"></progress>
-<p class="run-message" id="run-message" role="status" aria-live="polite">Conectando ao ambiente de teste…</p>
+<p class="run-message" id="run-message" role="status" aria-live="polite">Conectando ao processamento…</p>
 </article>
 <div class="execution-grid"><article class="card"><div class="card-heading"><h2>Andamento da execução</h2><span id="run-count" class="meta">5 etapas</span></div><ol id="live-stages" class="live-stages" aria-label="Etapas do processamento"></ol></article><article class="card execution-summary"><div class="card-heading"><h2>Resumo da execução</h2><span class="preview-tag subtle">PYTHON</span></div><dl><div><dt>Identificador</dt><dd id="run-id">Ainda não executado</dd></div><div><dt>Início</dt><dd id="run-start">—</dd></div><div><dt>Duração total</dt><dd id="run-total-duration">—</dd></div><div><dt>Origem</dt><dd>Base sintética do projeto</dd></div><div><dt>Atualização do painel</dt><dd id="run-dashboard-state">Aguardando execução</dd></div></dl><a href="#overview" class="detail-link">Consultar indicadores</a></article></div>
 <div class="card-heading results-heading"><h2>Qualidade do último relatório</h2><span class="meta" id="execution-time"></span></div><div class="quality-grid" id="quality"></div>

@@ -2,7 +2,7 @@
 
 Pipeline de engenharia de dados e dashboard de desempenho logístico de **Giliardi Freitas**.
 
-**[Abrir dashboard](https://giliardif.github.io/etl-logistics-pipeline/)** · [LinkedIn](https://www.linkedin.com/in/giliardi-freitas)
+**[Abrir dashboard](https://logistics-data-intelligence.onrender.com/)** · [LinkedIn](https://www.linkedin.com/in/giliardi-freitas)
 
 ## Problema e solução
 
@@ -23,7 +23,7 @@ A demonstração contém **1.200 pedidos sintéticos**, distribuídos entre jane
 
 O JSON inclui versão do contrato, instante de referência, origem, qualidade, duração das etapas, pedidos validados e tabelas agregadas. Sua gravação usa substituição atômica para evitar leitura parcial pelo navegador.
 
-O dashboard é estático: **recarregar o relatório não executa Python**. Atualizações são produzidas pelo pipeline e publicadas junto ao site. Não há terminal simulado, métricas aleatórias no navegador ou dados de fallback que escondam erros de carregamento.
+O botão **Executar pipeline** inicia o processamento real no servidor. **Recarregar relatório** apenas lê os resultados já produzidos. Não há terminal simulado, métricas aleatórias no navegador ou dados de fallback que escondam erros de carregamento.
 
 ## Executar
 
@@ -36,9 +36,8 @@ python -m venv .venv
 # Linux / macOS
 source .venv/bin/activate
 # Windows PowerShell: .venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-python etl_pipeline.py
-python -m http.server 8000
+pip install -r requirements-api.txt
+python pipeline_server.py
 ```
 
 Abra `http://localhost:8000`. Abrir o HTML diretamente com `file://` não permite o carregamento do JSON em navegadores comuns.
@@ -88,15 +87,20 @@ Transportadoras e regiões são recalculadas sobre a mesma seleção de pedidos.
 ## Verificação
 
 ```bash
+pip install -r requirements-dev.txt
 python -m unittest discover -s tests -v
-python etl_pipeline.py
 node --check assets/dashboard.js
-node --test tests/metrics.test.cjs
+node --check assets/pipeline.js
+node --check assets/hosting.js
+node --test tests/*.test.cjs
 ```
 
 Os testes cobrem limites de prazo, cancelamentos, fusos, datas inconsistentes, duplicatas, linhas inválidas, ausência de entregues, fontes ausentes, execução CSV, reprodutibilidade, relatórios vazios, filtros e reconciliação Python/JavaScript. O GitHub Actions executa essas verificações em pushes e pull requests.
 
 ## Publicação
+
+Produção: https://logistics-data-intelligence.onrender.com/
+Homologação: https://logistics-pipeline-preview.onrender.com/
 
 O dashboard e a API Python são publicados juntos no Render. O botão executa a base sintética no servidor e atualiza os indicadores no mesmo endereço. O endereço original do GitHub Pages encaminha para essa versão, preservando os links existentes no portfólio.
 
@@ -104,14 +108,14 @@ A branch `production` é a fonte do serviço de produção. A branch `feat/real-
 
 ## Limites e evolução
 
-O pipeline processa um lote CSV por execução; não oferece ingestão incremental, conexão a ERP/API, orquestrador externo ou histórico de execuções. `orders_latest.parquet` e o relatório representam o último lote. Integração com banco, agendamento e fontes reais são extensões futuras, não recursos implementados.
+O pipeline processa um lote CSV por execução; não oferece ingestão incremental, conexão a ERP/API, orquestrador externo ou histórico persistente de execuções. `orders_latest.parquet` e o relatório representam o último lote. Integração com banco, agendamento e fontes reais são extensões futuras, não recursos implementados.
 
 **Autor:** Giliardi Freitas — Logística, Dados e Automação.
 
 
 ## Execução do servidor Python
 
-A branch `feat/real-pipeline-preview` contém uma prévia independente da produção do GitHub Pages. Inicie localmente:
+O servidor é o mesmo na homologação e na produção. Para iniciar localmente:
 
 ```bash
 pip install -r requirements-api.txt
