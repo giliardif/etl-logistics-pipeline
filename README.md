@@ -1,100 +1,107 @@
-# ETL Pipeline — Logística & Supply Chain
+# Logistics — Data Intelligence
 
-[![Pipeline](https://img.shields.io/badge/pipeline-Bronze→Silver→Gold-f0a500?style=flat-square&logo=python&logoColor=white)](https://giliardif.github.io/etl-logistics-pipeline/)
-[![Stack](https://img.shields.io/badge/stack-Python%20·%20Pandas%20·%20Polars-1daf82?style=flat-square)](https://github.com/giliardif/etl-logistics-pipeline)
-[![Dashboard](https://img.shields.io/badge/dashboard-ao%20vivo-e05555?style=flat-square)](https://giliardif.github.io/etl-logistics-pipeline/)
+Pipeline de engenharia de dados e dashboard de desempenho logístico de **Giliardi Freitas**.
 
-> Pipeline de dados em camadas **Bronze → Silver → Gold** para análise de operações logísticas, construído com Python, Pandas e Polars.
+**[Abrir dashboard](https://giliardif.github.io/etl-logistics-pipeline/)** · [LinkedIn](https://www.linkedin.com/in/giliardi-freitas)
 
-🔗 **Dashboard ao vivo:** [giliardif.github.io/etl-logistics-pipeline](https://giliardif.github.io/etl-logistics-pipeline/)
+## Problema e solução
 
----
+Uma operação precisa comparar transportadoras, identificar pedidos vencidos e entender o custo de frete. O projeto transforma pedidos em uma base validada e indicadores reproduzíveis, com navegação por visão geral, transportadoras, regiões, pipeline e metodologia.
+
+A demonstração contém **1.200 pedidos sintéticos**, distribuídos entre janeiro e junho de 2026, com transportadoras fictícias. Sua referência de prazo é **01/07/2026 às 00:00 UTC**. Os resultados são ilustrativos, não representam empresas reais nem ganhos operacionais medidos.
 
 ## Arquitetura
 
-```
-Fonte de Dados (CSV / API / ERP)
-        │
-        ▼
-  ┌─────────────┐
-  │   BRONZE    │  ← Dados brutos + timestamp de ingestão (.parquet)
-  └──────┬──────┘
-         │  Polars: limpeza, tipagem, filtros
-         ▼
-  ┌─────────────┐
-  │   SILVER    │  ← Dados limpos e padronizados (.parquet)
-  └──────┬──────┘
-         │  Agregações de negócio
-         ▼
-  ┌─────────────┐
-  │    GOLD     │  ← KPIs prontos para BI / dashboards (.parquet + .json)
-  └─────────────┘
-```
+| Etapa | Comportamento | Saída |
+|---|---|---|
+| Extração | CSV informado ou demonstração determinística com seed 42 | DataFrame Pandas |
+| Bronze | Preserva a entrada e adiciona horário de ingestão | `data/bronze/orders_latest.parquet` |
+| Silver | Valida tipos, datas, valores, status e duplicidades; calcula prazo e lead time com Polars | `data/silver/orders_clean.parquet` |
+| Quarentena | Mantém os registros rejeitados e o motivo | `data/quarantine/rejected_orders.csv` |
+| Gold | Agrega por transportadora, região e mês de criação | Parquet e `data/gold/report.json` |
+| Dashboard | Lê o JSON do Python; recalcula resultados ao filtrar | HTML, CSS e JavaScript sem CDN |
 
-## Stack
+O JSON inclui versão do contrato, instante de referência, origem, qualidade, duração das etapas, pedidos validados e tabelas agregadas. Sua gravação usa substituição atômica para evitar leitura parcial pelo navegador.
 
-| Camada | Tecnologia | Finalidade |
-|--------|-----------|------------|
-| Extração | `pandas` | Leitura de CSV / geração de dados sintéticos |
-| Armazenamento | `parquet` | Formato colunar eficiente |
-| Transformação | `polars` | Performance em limpeza e joins |
-| Orquestração | Python nativo | Script modular e extensível |
-| Output | JSON + Parquet | Consumo por dashboards e APIs |
+O dashboard é estático: **recarregar o relatório não executa Python**. Atualizações são produzidas pelo pipeline e publicadas junto ao site. Não há terminal simulado, métricas aleatórias no navegador ou dados de fallback que escondam erros de carregamento.
 
-## Tabelas Gold geradas
+## Executar
 
-| Tabela | Descrição |
-|--------|-----------|
-| `carrier_kpis` | Taxa de entrega, atraso e custo médio por transportadora |
-| `region_summary` | Volume, receita e peso médio por região |
-| `monthly_trend` | Série temporal de pedidos e receita por mês |
-
-## Como executar
+Requer Python 3.12 e, para os testes do navegador em JavaScript, Node.js 22 ou superior.
 
 ```bash
-# 1. Clone o repositório
-git clone https://github.com/giliardif/etl-logistics-pipeline
+git clone https://github.com/giliardif/etl-logistics-pipeline.git
 cd etl-logistics-pipeline
-
-# 2. Instale as dependências
-pip install pandas polars pyarrow
-
-# 3. Execute o pipeline (dados sintéticos incluídos)
+python -m venv .venv
+# Linux / macOS
+source .venv/bin/activate
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt
 python etl_pipeline.py
-
-# 4. Ou passe seu próprio CSV
-python -c "from etl_pipeline import run_pipeline; run_pipeline('seu_arquivo.csv')"
+python -m http.server 8000
 ```
 
-## Estrutura do projeto
+Abra `http://localhost:8000`. Abrir o HTML diretamente com `file://` não permite o carregamento do JSON em navegadores comuns.
 
-```
-etl-logistics-pipeline/
-├── etl_pipeline.py        # Script principal
-├── README.md
-└── data/
-    ├── raw/               # Arquivos de entrada originais
-    ├── bronze/            # Dados brutos + metadados de ingestão
-    ├── silver/            # Dados limpos e tipados
-    └── gold/              # KPIs e relatórios finais
-        ├── carrier_kpis.parquet
-        ├── region_summary.parquet
-        ├── monthly_trend.parquet
-        └── report.json
+### Fonte própria
+
+```bash
+python etl_pipeline.py --source pedidos.csv --output-dir data_local --as-of 2026-07-01T00:00:00Z
 ```
 
-## Próximos passos sugeridos
+Se o caminho informado não existir, o comando falha explicitamente. Para usar o relatório de fonte própria no dashboard local, copie `data_local/gold/report.json` para `data/gold/report.json`. O JSON inclui pedidos individuais e `customer_id`: mantenha dados reais em ambiente privado e publique somente a demonstração sintética no portfólio.
 
-- [ ] Orquestração com **Apache Airflow** ou **Prefect**
-- [ ] Carga em **BigQuery** ou **DuckDB**
-- [ ] Dashboard com **Streamlit** ou **Power BI**
-- [ ] Alertas automáticos para pedidos com alto índice de atraso
+### Contrato do CSV
 
----
+| Coluna | Regra |
+|---|---|
+| `order_id` | Texto obrigatório; preserva zeros à esquerda |
+| `created_at` | Data válida, até o instante de referência |
+| `delivered_at` | Obrigatória somente para entregues; sem data para outros status |
+| `status` | `Entregue`, `Em Trânsito`, `Pendente`, `Cancelado` ou legado `Atrasado` |
+| `carrier` | Nome obrigatório da transportadora |
+| `region` | `Nordeste`, `Sudeste`, `Sul`, `Norte` ou `Centro-Oeste` |
+| `weight_kg` | Número finito, maior ou igual a zero |
+| `freight_cost` | Custo de frete finito, maior ou igual a zero |
+| `sla_days` | Inteiro positivo em dias corridos |
+| `customer_id` | Texto obrigatório |
 
-## Autor
+Datas aceitam ISO 8601. Datas sem fuso são interpretadas como UTC; datas com fuso são convertidas para UTC. A entrega deve ser igual ou posterior à criação e não pode estar no futuro da referência. Campos de texto são aparados. Colunas extras são mantidas na Bronze, mas não entram na Silver.
 
-**Giliardi** — Data & AI Engineer  
-[LinkedIn](#) · [GitHub](#)
+Linhas inválidas são separadas na quarentena, sem converter custos negativos em zero. Entre duplicatas válidas, a primeira ocorrência do `order_id` vence. O status legado `Atrasado` é normalizado para `Em Trânsito`; o vencimento é calculado pela data e pelo SLA. CSV sem linhas ou totalmente rejeitado produz relatório vazio válido.
 
-> Projeto desenvolvido para fins de portfólio e estudo de arquitetura de dados em camadas (Medallion Architecture).
+## Regras dos indicadores
+
+| Indicador | Definição |
+|---|---|
+| Pedidos | Quantidade de pedidos aceitos nos filtros, incluindo cancelados |
+| Entregas no prazo | Entregues com `delivered_at <= created_at + sla_days`, divididos por todos os entregues |
+| Vencidos em aberto | Pendentes ou em trânsito com prazo estritamente anterior à referência; exclui cancelados |
+| Frete médio | Custo total informado dividido por todos os pedidos, incluindo cancelados |
+| Lead time médio | Tempo entre criação e entrega em dias, somente dos entregues |
+| Evolução mensal | Pedidos e entregues agrupados pelo **mês de criação do pedido** |
+
+Sem entregues, a taxa no prazo e o lead time ficam indisponíveis (`null`, mostrado como `—`). Sem pedidos, o frete médio também fica indisponível. O período dos filtros é inclusivo e usa a data de criação em UTC. O valor de 95% é apenas uma referência visual documentada para as cores, não uma meta contratual.
+
+Transportadoras e regiões são recalculadas sobre a mesma seleção de pedidos. A exportação CSV respeita os filtros. O dashboard usa os mesmos campos de SLA calculados na Silver; testes reconciliam suas agregações com as tabelas Gold.
+
+## Verificação
+
+```bash
+python -m unittest discover -s tests -v
+python etl_pipeline.py
+node --check assets/dashboard.js
+node --test tests/metrics.test.cjs
+```
+
+Os testes cobrem limites de prazo, cancelamentos, fusos, datas inconsistentes, duplicatas, linhas inválidas, ausência de entregues, fontes ausentes, execução CSV, reprodutibilidade, relatórios vazios, filtros e reconciliação Python/JavaScript. O GitHub Actions executa essas verificações em pushes e pull requests.
+
+## Publicação
+
+O site usa GitHub Pages com arquivos estáticos da branch principal. O relatório de demonstração já está versionado para que a publicação não dependa de servidor Python. Para atualizar os dados, execute o pipeline e publique `data/gold/report.json` junto ao código. Os arquivos Parquet Gold e Silver são disponibilizados como exemplos da saída do pipeline.
+
+## Limites e evolução
+
+O pipeline processa um lote CSV por execução; não oferece ingestão incremental, conexão a ERP/API, orquestrador externo ou histórico de execuções. `orders_latest.parquet` e o relatório representam o último lote. Integração com banco, agendamento e fontes reais são extensões futuras, não recursos implementados.
+
+**Autor:** Giliardi Freitas — Logística, Dados e Automação.
