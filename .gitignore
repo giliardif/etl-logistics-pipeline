@@ -1,0 +1,8 @@
+__pycache__/
+.venv/
+node_modules/
+playwright-results/
+data/raw/
+data/bronze/*latest.parquet
+data/quarantine/
+*.tmp
