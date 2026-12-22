@@ -7,6 +7,7 @@ import logging
 from datetime import datetime, timezone
 from pathlib import Path
 from time import perf_counter
+from typing import Callable
 
 import numpy as np
 import pandas as pd
@@ -120,7 +121,8 @@ def summarize(df: pl.DataFrame, group: str) -> pl.DataFrame:
     ).sort(group)
 
 
-def run_pipeline(source_path: str | None = None, output_dir: str | Path | None = None, as_of: str | None = None) -> dict:
+def run_pipeline(source_path: str | None = None, output_dir: str | Path | None = None, as_of: str | None = None,
+                 on_progress: Callable[[dict], None] | None = None) -> dict:
     root = Path(output_dir) if output_dir else BASE_DIR / "data"
     for layer in ["bronze", "silver", "gold", "quarantine"]:
         (root / layer).mkdir(parents=True, exist_ok=True)
@@ -130,8 +132,18 @@ def run_pipeline(source_path: str | None = None, output_dir: str | Path | None =
 
     def step(name, action):
         tick = perf_counter()
-        result = action()
-        stages.append({"stage": name, "status": "success", "duration_ms": round((perf_counter() - tick) * 1000, 2)})
+        if on_progress:
+            on_progress({"stage": name, "status": "running"})
+        try:
+            result = action()
+        except Exception:
+            if on_progress:
+                on_progress({"stage": name, "status": "failed", "duration_ms": round((perf_counter() - tick) * 1000, 2)})
+            raise
+        event = {"stage": name, "status": "success", "duration_ms": round((perf_counter() - tick) * 1000, 2)}
+        stages.append(event)
+        if on_progress:
+            on_progress(event.copy())
         log.info("%s concluída", name)
         return result
 
@@ -140,9 +152,13 @@ def run_pipeline(source_path: str | None = None, output_dir: str | Path | None =
     bronze = raw.copy()
     bronze["ingested_at"] = started.isoformat()
     step("Bronze", lambda: bronze.to_parquet(root / "bronze" / "orders_latest.parquet", index=False))
-    silver, rejected, quality = step("Silver", lambda: clean_orders(raw, reference))
-    silver.write_parquet(root / "silver" / "orders_clean.parquet")
-    rejected.to_csv(root / "quarantine" / "rejected_orders.csv", index=False)
+    def save_silver():
+        silver, rejected, quality = clean_orders(raw, reference)
+        silver.write_parquet(root / "silver" / "orders_clean.parquet")
+        rejected.to_csv(root / "quarantine" / "rejected_orders.csv", index=False)
+        return silver, rejected, quality
+
+    silver, rejected, quality = step("Silver", save_silver)
 
     def gold():
         frames = {"carrier_kpis": summarize(silver, "carrier"), "region_summary": summarize(silver, "region"),

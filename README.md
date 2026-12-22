@@ -105,3 +105,25 @@ O site usa GitHub Pages com arquivos estáticos da branch principal. O relatóri
 O pipeline processa um lote CSV por execução; não oferece ingestão incremental, conexão a ERP/API, orquestrador externo ou histórico de execuções. `orders_latest.parquet` e o relatório representam o último lote. Integração com banco, agendamento e fontes reais são extensões futuras, não recursos implementados.
 
 **Autor:** Giliardi Freitas — Logística, Dados e Automação.
+
+
+## Prévia com execução real (branch de homologação)
+
+A branch `feat/real-pipeline-preview` contém uma prévia independente da produção do GitHub Pages. Inicie localmente:
+
+```bash
+pip install -r requirements-api.txt
+python pipeline_server.py
+```
+
+Abra `http://localhost:8000/#pipeline`. O botão inicia o Python em segundo plano. Cada etapa emite estados e duração reais; ao concluir, o navegador lê o novo relatório. A fonte é exclusivamente a base sintética fixa: os indicadores são reproduzíveis e o identificador/horário mudam a cada execução.
+
+Os arquivos versionados não são alterados. Cada job grava os Parquet e o JSON em diretório temporário próprio. Em caso de falha, o último relatório válido permanece disponível. Há uma execução por vez, intervalo mínimo de 10 segundos e limite global de 60 execuções por hora. Solicitações simultâneas recebem a execução ativa para acompanhamento.
+
+O servidor usa um único processo. O histórico em memória é limitado a 10 execuções e os resultados são temporários: reiniciar ou reativar o serviço restaura a demonstração versionada. Esta é uma homologação pública de dados sintéticos, sem autenticação de usuários nem fila durável. Não disponibiliza upload, fontes arbitrárias ou execução de comandos.
+
+Render: Python 3.12, build `pip install -r requirements-api.txt`, start `python pipeline_server.py`, health check `/healthz`, compute plan `free`. O programa usa `PORT` fornecida pela plataforma. `RENDER_EXTERNAL_URL` define a origem pública para validar solicitações do navegador. Os limites de threads são definidos nas variáveis do serviço para o plano gratuito.
+
+Endpoints: `GET /healthz`, `GET /api/pipeline`, `POST /api/pipeline/runs`, `GET /api/pipeline/runs/{id}`, `GET /data/gold/report.json`. O POST exige `X-Pipeline-Request: dashboard` e origem compatível. Relatórios e estados usam `Cache-Control: no-store`.
+
+Para testar a API, instale `requirements-dev.txt` e execute os testes Python existentes. A branch principal e a produção somente serão atualizadas após aprovação.
