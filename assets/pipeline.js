@@ -81,7 +81,7 @@
       const response=await fetch('/api/pipeline',{cache:'no-store'});
       if(!response.ok)throw new Error('API indisponível');
       const state=await response.json();if(state.enabled!==true)throw new Error('Execução indisponível');
-      available=true;monitorErrors=0;$('runner-connection').textContent='Ambiente de teste conectado';
+      available=true;monitorErrors=0;$('runner-connection').textContent=state.environment==='production'?'Processamento conectado':'Ambiente de teste conectado';
       const run=state.latest_run;busy=!!run&&['queued','running'].includes(run.status);render(run);
       if(run)await poll(run.id);else message('Tudo pronto. Clique em “Executar pipeline” para processar a base demonstrativa.');
     } catch(error) {

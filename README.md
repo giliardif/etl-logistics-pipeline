@@ -98,7 +98,9 @@ Os testes cobrem limites de prazo, cancelamentos, fusos, datas inconsistentes, d
 
 ## Publicação
 
-O site usa GitHub Pages com arquivos estáticos da branch principal. O relatório de demonstração já está versionado para que a publicação não dependa de servidor Python. Para atualizar os dados, execute o pipeline e publique `data/gold/report.json` junto ao código. Os arquivos Parquet Gold e Silver são disponibilizados como exemplos da saída do pipeline.
+O dashboard e a API Python são publicados juntos no Render. O botão executa a base sintética no servidor e atualiza os indicadores no mesmo endereço. O endereço original do GitHub Pages encaminha para essa versão, preservando os links existentes no portfólio.
+
+A branch `production` é a fonte do serviço de produção. A branch `feat/real-pipeline-preview` mantém a homologação separada. A branch `main` recebe as versões aprovadas. Todos os serviços usam o plano gratuito; execuções e histórico são temporários, e a demonstração versionada é restaurada quando o processo reinicia.
 
 ## Limites e evolução
 
@@ -107,7 +109,7 @@ O pipeline processa um lote CSV por execução; não oferece ingestão increment
 **Autor:** Giliardi Freitas — Logística, Dados e Automação.
 
 
-## Prévia com execução real (branch de homologação)
+## Execução do servidor Python
 
 A branch `feat/real-pipeline-preview` contém uma prévia independente da produção do GitHub Pages. Inicie localmente:
 
@@ -120,10 +122,10 @@ Abra `http://localhost:8000/#pipeline`. O botão inicia o Python em segundo plan
 
 Os arquivos versionados não são alterados. Cada job grava os Parquet e o JSON em diretório temporário próprio. Em caso de falha, o último relatório válido permanece disponível. Há uma execução por vez, intervalo mínimo de 10 segundos e limite global de 60 execuções por hora. Solicitações simultâneas recebem a execução ativa para acompanhamento.
 
-O servidor usa um único processo. O histórico em memória é limitado a 10 execuções e os resultados são temporários: reiniciar ou reativar o serviço restaura a demonstração versionada. Esta é uma homologação pública de dados sintéticos, sem autenticação de usuários nem fila durável. Não disponibiliza upload, fontes arbitrárias ou execução de comandos.
+O servidor usa um único processo. O histórico em memória é limitado a 10 execuções e os resultados são temporários: reiniciar ou reativar o serviço restaura a demonstração versionada. Esta é uma demonstração pública de dados sintéticos, sem autenticação de usuários nem fila durável. Não disponibiliza upload, fontes arbitrárias ou execução de comandos.
 
 Render: Python 3.12, build `pip install -r requirements-api.txt`, start `python pipeline_server.py`, health check `/healthz`, compute plan `free`. O programa usa `PORT` fornecida pela plataforma. `RENDER_EXTERNAL_URL` define a origem pública para validar solicitações do navegador. Os limites de threads são definidos nas variáveis do serviço para o plano gratuito.
 
 Endpoints: `GET /healthz`, `GET /api/pipeline`, `POST /api/pipeline/runs`, `GET /api/pipeline/runs/{id}`, `GET /data/gold/report.json`. O POST exige `X-Pipeline-Request: dashboard` e origem compatível. Relatórios e estados usam `Cache-Control: no-store`.
 
-Para testar a API, instale `requirements-dev.txt` e execute os testes Python existentes. A branch principal e a produção somente serão atualizadas após aprovação.
+Para testar a API, instale `requirements-dev.txt` e execute os testes Python existentes. Defina `APP_ENV=production` no serviço de produção; a homologação mantém o valor padrão `preview`. O deploy utiliza uma instância e um processo Python.

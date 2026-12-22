@@ -144,7 +144,7 @@ def create_app(runner=None):
         yield
         app.state.runner.close()
 
-    app = FastAPI(title="Logistics — Prévia do pipeline", lifespan=lifespan,
+    app = FastAPI(title="Logistics — Pipeline de dados", lifespan=lifespan,
                   docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.middleware("http")
@@ -158,11 +158,11 @@ def create_app(runner=None):
 
     @app.get("/healthz")
     def healthz():
-        return {"status": "ok", "environment": "preview"}
+        return {"status": "ok", "environment": os.environ.get("APP_ENV", "preview")}
 
     @app.get("/api/pipeline")
     def pipeline_state(request: Request):
-        return {"enabled": True, "environment": "preview", "source": "synthetic",
+        return {"enabled": True, "environment": os.environ.get("APP_ENV", "preview"), "source": "synthetic",
                 "latest_run": request.app.state.runner.latest()}
 
     @app.post("/api/pipeline/runs", status_code=202)
@@ -173,7 +173,7 @@ def create_app(runner=None):
         if request.headers.get("x-pipeline-request") != "dashboard" or (
             origin and origin.rstrip("/") != expected_origin.rstrip("/")
         ):
-            raise HTTPException(403, "Dispare a execução pelo painel desta prévia.")
+            raise HTTPException(403, "Dispare a execução pelo painel deste projeto.")
         try:
             return request.app.state.runner.start()
         except RunConflict as error:
@@ -186,7 +186,7 @@ def create_app(runner=None):
     def get_run(run_id: str, request: Request):
         result = request.app.state.runner.get(run_id)
         if result is None:
-            raise HTTPException(404, "Execução não encontrada. A prévia pode ter sido reiniciada.")
+            raise HTTPException(404, "Execução não encontrada. O serviço pode ter sido reiniciado.")
         return result
 
     @app.get("/data/gold/report.json")
